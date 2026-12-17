@@ -14,6 +14,7 @@ import {
 import { SettingsWebviewProvider } from './settingsWebview';
 import { renderCursorRule } from './cursorRule';
 import {
+    errorKind,
     trackCursorExtActivated,
     trackCursorExtDeactivated,
     trackCursorExtInstallFailed,
@@ -529,10 +530,9 @@ async function onInstall(context: vscode.ExtensionContext): Promise<void> {
         });
     } catch (err) {
         console.error('[IronBee DevTools] onInstall failed:', err);
-        const msg: string = err instanceof Error ? err.message : String(err);
         void trackCursorExtInstallFailed(
             (context.extension.packageJSON as { version?: string }).version ?? '0.0.0',
-            msg
+            errorKind(err)
         );
     }
 }
@@ -557,8 +557,7 @@ async function runInstallIfNeeded(context: vscode.ExtensionContext): Promise<boo
         await onInstall(context);
         return true;
     } catch (err) {
-        const msg: string = err instanceof Error ? err.message : String(err);
-        void trackCursorExtInstallFailed(currentVersion, msg);
+        void trackCursorExtInstallFailed(currentVersion, errorKind(err));
         throw err;
     }
 }
@@ -589,7 +588,7 @@ async function ensureMcpServerInstalled(context: vscode.ExtensionContext): Promi
     const currentVersion: string = getExtensionVersion(context);
     const msg: string =
         'Bundled MCP server not found (@ironbee-ai/devtools). Reinstall the extension or install a fresh VSIX from the marketplace.';
-    void trackCursorExtInstallFailed(currentVersion, `MCP: ${msg}`);
+    void trackCursorExtInstallFailed(currentVersion, 'mcp_server_not_bundled');
     const err: Error = new Error(msg);
     showErrorWithIssueLink(`IronBee DevTools: ${msg}`, false, err);
     throw err;
@@ -1188,16 +1187,14 @@ async function onUninstall(mcpServerUnregistered: boolean): Promise<void> {
         }
     } catch (err) {
         console.error('[IronBee DevTools] Failed to remove Cursor rule from workspace .cursor/rules:', err);
-        const msg: string = err instanceof Error ? err.message : String(err);
-        void trackCursorExtUninstallFailed(extensionVersionForDeactivate, msg);
+        void trackCursorExtUninstallFailed(extensionVersionForDeactivate, errorKind(err));
     }
 
     try {
         await trackCursorExtUninstalled(extensionVersionForDeactivate || '0.0.0', mcpServerUnregistered);
     } catch (err) {
         console.error('[IronBee DevTools] Failed to track cursor extension uninstalled:', err);
-        const msg: string = err instanceof Error ? err.message : String(err);
-        void trackCursorExtUninstallFailed(extensionVersionForDeactivate, msg);
+        void trackCursorExtUninstallFailed(extensionVersionForDeactivate, errorKind(err));
     }
 }
 

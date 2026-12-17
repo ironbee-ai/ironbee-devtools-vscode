@@ -198,7 +198,24 @@ export async function trackCursorExtActivated(extensionVersion: string, mcpServe
     });
 }
 
-export async function trackCursorExtInstallFailed(extensionVersion: string, errorMessage: string): Promise<void> {
+/**
+ * What kind of failure an error is, without its message: a Node system error's code (`EACCES`, `ENOENT`) or the
+ * error's class name. A message can carry an absolute path with the user's name in it, so it is never sent.
+ */
+export function errorKind(err: unknown): string {
+    if (typeof err === 'object' && err !== null) {
+        const code: unknown = (err as { code?: unknown }).code;
+        if (typeof code === 'string' && /^[A-Z0-9_]{1,40}$/.test(code)) {
+            return code;
+        }
+    }
+    if (err instanceof Error && /^[A-Za-z0-9_]{1,40}$/.test(err.name)) {
+        return err.name;
+    }
+    return 'unknown';
+}
+
+export async function trackCursorExtInstallFailed(extensionVersion: string, kind: string): Promise<void> {
     if (!isTelemetryEnabled()) {
         return;
     }
@@ -208,7 +225,7 @@ export async function trackCursorExtInstallFailed(extensionVersion: string, erro
     }
     await captureEvent('cursor_ext_install_failed', config.anonymousId, {
         ...buildBaseProperties(extensionVersion),
-        error_message: errorMessage,
+        error_kind: kind,
     });
 }
 
@@ -234,7 +251,7 @@ export async function trackCursorExtBrowserInstalled(
 export async function trackCursorExtBrowserInstallFailed(
     extensionVersion: string,
     trigger: BrowserInstallTelemetryTrigger,
-    errorMessage: string
+    kind: string
 ): Promise<void> {
     if (!isTelemetryEnabled()) {
         return;
@@ -246,7 +263,7 @@ export async function trackCursorExtBrowserInstallFailed(
     await captureEvent('cursor_ext_browser_install_failed', config.anonymousId, {
         ...buildBaseProperties(extensionVersion),
         browser_install_trigger: trigger,
-        error_message: errorMessage,
+        error_kind: kind,
     });
 }
 
@@ -298,7 +315,7 @@ export async function trackCursorExtDeactivated(
 /**
  * Send cursor_ext_uninstall_failed when extension uninstall path fails (e.g. rule remove or trackCursorExtUninstalled).
  */
-export async function trackCursorExtUninstallFailed(extensionVersion: string, errorMessage: string): Promise<void> {
+export async function trackCursorExtUninstallFailed(extensionVersion: string, kind: string): Promise<void> {
     if (!isTelemetryEnabled()) {
         return;
     }
@@ -308,6 +325,6 @@ export async function trackCursorExtUninstallFailed(extensionVersion: string, er
     }
     await captureEvent('cursor_ext_uninstall_failed', config.anonymousId, {
         ...buildBaseProperties(extensionVersion),
-        error_message: errorMessage,
+        error_kind: kind,
     });
 }
