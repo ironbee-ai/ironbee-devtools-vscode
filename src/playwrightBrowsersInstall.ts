@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
+    errorKind,
     trackCursorExtBrowserInstallFailed,
     trackCursorExtBrowserInstalled,
     type BrowserInstallTelemetryContext,
@@ -155,7 +156,7 @@ export async function runPlaywrightBrowserInstall(
             void trackCursorExtBrowserInstallFailed(
                 opts.telemetry.extensionVersion,
                 opts.telemetry.trigger,
-                'playwright-core installBrowsersForNpmInstall not resolvable'
+                'playwright_installer_missing'
             );
         }
         return false;
@@ -188,7 +189,7 @@ export async function runPlaywrightBrowserInstall(
                     void trackCursorExtBrowserInstallFailed(
                         opts.telemetry.extensionVersion,
                         opts.telemetry.trigger,
-                        msg
+                        errorKind(err)
                     );
                 }
             } finally {
